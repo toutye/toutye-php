@@ -11,7 +11,7 @@ use Toutye\Types;
  * @phpstan-import-type Conversation from Types
  * @phpstan-import-type ConversationList from Types
  * @phpstan-import-type ConversationWithMessages from Types
- * @phpstan-type ConversationListParams array{limit?: int, before?: string|\DateTimeInterface, status?: 'open'|'snoozed'|'closed', numberId?: string, contactId?: string, handler?: 'human'|'assistant'|'bot'}
+ * @phpstan-type ConversationListParams array{limit?: int, before?: string|\DateTimeInterface, beforeId?: string, status?: 'open'|'snoozed'|'closed', numberId?: string, contactId?: string, handler?: 'human'|'assistant'|'bot'}
  * @phpstan-type ConversationGetParams array{limit?: int}
  * @phpstan-type HandoverParams array{reason?: string}
  */

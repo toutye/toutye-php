@@ -20,8 +20,9 @@ abstract class Resource
 
     /**
      * Every item of a list, page after page. Paged lists ask for the next page with `before` =
-     * the `$cursor` field of the last item (createdAt; created for events) and stop at an empty
-     * or short page. Unpaged lists ($cursor null) make one call.
+     * the `$cursor` field of the last item (createdAt; created for events) and `beforeId` = its
+     * id, and stop at an empty page, or a short one when a limit was given. Unpaged lists
+     * ($cursor null) make one call.
      *
      * @param array<string, mixed> $query
      * @return \Generator<int, mixed, mixed, void>
@@ -44,10 +45,11 @@ abstract class Resource
             }
             $last = $items[count($items) - 1];
             $next = is_array($last) ? ($last[$cursor] ?? null) : null;
-            if (!is_string($next) || $next === '' || $next === ($query['before'] ?? null)) {
+            if (!is_string($next) || $next === '') {
                 return;
             }
             $query['before'] = $next;
+            $query['beforeId'] = $last['id'] ?? null;
         }
     }
 }

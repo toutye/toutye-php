@@ -47,8 +47,10 @@ $toutye->messages->send([
 
 ## Lists
 
-A list call returns one page, newest first: `['data' => [...]]`. Page with `limit` and `before`
-(the `createdAt` of the last item you have). `listAutoPaging` is a Generator over every page:
+A list call returns one page, newest first: `['data' => [...]]`. Page with `limit`, `before` (the
+`createdAt` of the last item you have) and `beforeId` (its `id`, so items made in the same
+instant are not skipped; events use their `created` time). `listAutoPaging` is a Generator over
+every page:
 
 ```php
 $page = $toutye->messages->list(['limit' => 50, 'direction' => 'in']);
@@ -92,7 +94,8 @@ separated by commas while a secret change overlaps; hex is HMAC-SHA256 of
 ## Errors
 
 Every error is a `Toutye\ToutyeError` with `status`, `errorCode` (the API's stable code; build on
-it), `getMessage()` (the API's own words), `field` and `requestId`. (`errorCode`, because PHP's
+it), `getMessage()` (the API's own words), `field` and `requestId` (the answer's `X-Request-Id`:
+quote it to Toutye support). (`errorCode`, because PHP's
 own `getCode()` is an integer.)
 
 | Status | Class |

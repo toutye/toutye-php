@@ -13,7 +13,7 @@ use Toutye\Types;
  * @phpstan-import-type MessageList from Types
  * @phpstan-type Media array{fileId?: string, link?: string, caption?: string, filename?: string}
  * @phpstan-type SendMessageParams array{from?: string, to?: string, conversationId?: string, type: 'text'|'image'|'video'|'audio'|'document'|'sticker'|'location'|'contacts'|'interactive'|'reaction'|'template', text?: array{body: string, previewUrl?: bool}, image?: Media, video?: Media, audio?: Media, document?: Media, sticker?: Media, location?: array{latitude: float|int, longitude: float|int, name?: string, address?: string}, contacts?: list<array<string, mixed>>, interactive?: array<string, mixed>, reaction?: array{messageId: string, emoji: string}, template?: array{id?: string, name?: string, language?: string, parameters?: list<string>, components?: list<array<string, mixed>>}, scheduledAt?: string|\DateTimeInterface, clientRef?: string, idempotencyKey?: string}
- * @phpstan-type MessageListParams array{limit?: int, before?: string|\DateTimeInterface, status?: string, direction?: 'in'|'out', from?: string, conversationId?: string, contactId?: string, clientRef?: string, since?: string|\DateTimeInterface}
+ * @phpstan-type MessageListParams array{limit?: int, before?: string|\DateTimeInterface, beforeId?: string, status?: string, direction?: 'in'|'out', from?: string, conversationId?: string, contactId?: string, clientRef?: string, since?: string|\DateTimeInterface}
  */
 final class Messages extends Resource
 {

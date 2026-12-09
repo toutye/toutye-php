@@ -12,7 +12,7 @@ use Toutye\Types;
  * @phpstan-import-type ContactErase from Types
  * @phpstan-import-type ContactList from Types
  * @phpstan-type ContactCreateParams array{phone: string, name?: string, email?: string, language?: string, fields?: array<string, string>, tags?: list<string>}
- * @phpstan-type ContactListParams array{limit?: int, before?: string|\DateTimeInterface, search?: string, tag?: string, phone?: string}
+ * @phpstan-type ContactListParams array{limit?: int, before?: string|\DateTimeInterface, beforeId?: string, search?: string, tag?: string, phone?: string}
  * @phpstan-type ContactUpdateParams array{name?: string, email?: string, language?: string, fields?: array<string, string>, tags?: list<string>}
  * @phpstan-type ConsentParams array{consent?: 'granted'|'withdrawn', optedOut?: bool, proof?: array<string, mixed>}
  */

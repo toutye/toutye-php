@@ -10,7 +10,7 @@ use Toutye\Types;
 /**
  * @phpstan-import-type Event from Types
  * @phpstan-import-type EventList from Types
- * @phpstan-type EventListParams array{limit?: int, before?: string|\DateTimeInterface, type?: string}
+ * @phpstan-type EventListParams array{limit?: int, before?: string|\DateTimeInterface, beforeId?: string, type?: string}
  */
 final class Events extends Resource
 {

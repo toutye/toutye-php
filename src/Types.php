@@ -70,7 +70,9 @@ namespace Toutye;
  * @phpstan-type WalletTopUpReceivedEvent array{id: string, type: 'wallet.top_up_received', created: string, data: WalletTopUpReceivedData}
  * @phpstan-type EndpointVerificationData array{challenge: string}
  * @phpstan-type EndpointVerificationEvent array{id: string, type: 'endpoint.verification', created: string, data: EndpointVerificationData}
- * @phpstan-type WebhookEvent MessageReceivedEvent|MessageSentEvent|MessageDeliveredEvent|MessageReadEvent|MessageFailedEvent|ConversationOpenedEvent|ConversationClosedEvent|ContactOptedOutEvent|ContactOptedInEvent|TemplateStatusChangedEvent|CampaignFinishedEvent|NumberStatusChangedEvent|NumberQualityChangedEvent|WalletLowBalanceEvent|WalletTopUpReceivedEvent|EndpointVerificationEvent
+ * @phpstan-type WebhookTestData array{message: string}
+ * @phpstan-type WebhookTestEvent array{id: string, type: 'webhook.test', created: string, data: WebhookTestData}
+ * @phpstan-type WebhookEvent MessageReceivedEvent|MessageSentEvent|MessageDeliveredEvent|MessageReadEvent|MessageFailedEvent|ConversationOpenedEvent|ConversationClosedEvent|ContactOptedOutEvent|ContactOptedInEvent|TemplateStatusChangedEvent|CampaignFinishedEvent|NumberStatusChangedEvent|NumberQualityChangedEvent|WalletLowBalanceEvent|WalletTopUpReceivedEvent|EndpointVerificationEvent|WebhookTestEvent
  */
 final class Types
 {

@@ -80,6 +80,15 @@ final class WebhookTest extends TestCase
         Webhook::verify(self::BODY, ['toutye-timestamp' => (string) $ts, 'toutye-signature' => $header], 'whsec_third');
     }
 
+    public function testWebhookTestEvent(): void
+    {
+        $ts = time();
+        $raw = '{"id":"evt_t","type":"webhook.test","created":"2026-12-09T10:00:00.000Z","data":{"message":"This is a test from Toutye."}}';
+        $event = Webhook::verify($raw, ['toutye-timestamp' => (string) $ts, 'toutye-signature' => 'v1=' . self::mac(self::SECRET, $ts, $raw)], self::SECRET);
+        self::assertSame('webhook.test', $event['type']);
+        self::assertSame(['message' => 'This is a test from Toutye.'], $event['data']);
+    }
+
     public function testSignMatchesTheRule(): void
     {
         self::assertSame(self::mac(self::SECRET, 1765274400, self::BODY), Webhook::sign(self::BODY, self::SECRET, 1765274400));

@@ -348,8 +348,8 @@ final class ClientTest extends TestCase
         self::assertSame(['a', 'b', 'c'], $ids);
         self::assertSame([
             'direction=out',
-            'direction=out&before=2026-12-09T10%3A00%3A02.000Z',
-            'direction=out&before=2026-12-09T10%3A00%3A01.000Z',
+            'direction=out&before=2026-12-09T10%3A00%3A02.000Z&beforeId=b',
+            'direction=out&before=2026-12-09T10%3A00%3A01.000Z&beforeId=c',
         ], array_map(static fn (array $h): string => $h['request']->getUri()->getQuery(), $f->history));
     }
 
@@ -378,7 +378,27 @@ final class ClientTest extends TestCase
             $ids[] = $e['id'];
         }
         self::assertSame(['e1'], $ids);
-        self::assertSame('before=2026-12-09T10%3A00%3A00.000Z', $f->request(1)->getUri()->getQuery());
+        self::assertSame('before=2026-12-09T10%3A00%3A00.000Z&beforeId=e1', $f->request(1)->getUri()->getQuery());
+    }
+
+    public function testPagingThroughItemsMadeInTheSameInstant(): void
+    {
+        $at = '2026-12-09T10:00:00.000Z';
+        $f = new Fake(
+            Fake::json(200, ['data' => [Fake::message(['id' => 'm3', 'createdAt' => $at]), Fake::message(['id' => 'm2', 'createdAt' => $at])]]),
+            Fake::json(200, ['data' => [Fake::message(['id' => 'm1', 'createdAt' => $at])]]),
+            Fake::json(200, ['data' => []]),
+        );
+        $ids = [];
+        foreach ($f->client()->messages->listAutoPaging() as $m) {
+            $ids[] = $m['id'];
+        }
+        self::assertSame(['m3', 'm2', 'm1'], $ids);
+        self::assertSame([
+            '',
+            'before=2026-12-09T10%3A00%3A00.000Z&beforeId=m2',
+            'before=2026-12-09T10%3A00%3A00.000Z&beforeId=m1',
+        ], array_map(static fn (array $h): string => $h['request']->getUri()->getQuery(), $f->history));
     }
 
     public function testUnpagedListIsOneCall(): void
