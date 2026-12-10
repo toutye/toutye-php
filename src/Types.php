@@ -12,14 +12,14 @@ namespace Toutye;
  *
  * @phpstan-type ErrorBody array{error: array{code: string, message: string, field?: string}}
  * @phpstan-type Message array{id: string, conversationId: string|null, contactId: string|null, from: string, to: string|null, direction: string, type: string, content: array<string, mixed>|null, status: string, error: array{code: string, message: string|null}|null, category: string|null, priceMicros: int|null, source: string, clientRef: string|null, scheduledAt: string|null, sentAt: string|null, deliveredAt: string|null, readAt: string|null, failedAt: string|null, erasedAt: string|null, createdAt: string}
- * @phpstan-type MessageList array{data: list<Message>}
+ * @phpstan-type MessageList array{data: list<Message>, hasMore: bool}
  * @phpstan-type BatchResult array{index: int, ok: true, message: Message}|array{index: int, ok: false, error: array{code: string, message: string, field?: string}}
  * @phpstan-type BatchAnswer array{accepted: int, refused: int, results: list<BatchResult>}
  * @phpstan-type Contact array{id: string, phone: string, name: string|null, email: string|null, language: string|null, country: string|null, fields: array<string, string>, tags: list<string>, consent: string, optedOut: bool, restricted: bool, lastSeenAt: string|null, createdAt: string, updatedAt: string}
- * @phpstan-type ContactList array{data: list<Contact>}
+ * @phpstan-type ContactList array{data: list<Contact>, hasMore: bool}
  * @phpstan-type ContactErase array{id: string, erase: 'requested', requestId: string}
  * @phpstan-type Conversation array{id: string, numberId: string, contactId: string, contact: array{phone: string, name: string|null}, status: string, handler: string, assigneeId: string|null, teamId: string|null, priority: string, tags: list<string>, lastInboundAt: string|null, lastMessageAt: string|null, closedAt: string|null, createdAt: string}
- * @phpstan-type ConversationList array{data: list<Conversation>}
+ * @phpstan-type ConversationList array{data: list<Conversation>, hasMore: bool}
  * @phpstan-type ConversationWithMessages array{id: string, numberId: string, contactId: string, contact: array{phone: string, name: string|null}, status: string, handler: string, assigneeId: string|null, teamId: string|null, priority: string, tags: list<string>, lastInboundAt: string|null, lastMessageAt: string|null, closedAt: string|null, createdAt: string, messages: list<Message>}
  * @phpstan-type Template array{id: string, name: string, language: string, category: string, components: list<array<string, mixed>>, status: string, rejectedReason: string|null, quality: string|null, createdAt: string, updatedAt: string}
  * @phpstan-type TemplateList array{data: list<Template>}
@@ -37,7 +37,7 @@ namespace Toutye;
  * @phpstan-type WebhookEndpointCreated array{id: string, accountId: string, url: string, events: list<string>, status: string, previousValidUntil: string|null, failingSince: string|null, createdAt: string, secret: string, verified: bool, problem?: string}
  * @phpstan-type WebhookEndpointList array{data: list<WebhookEndpoint>}
  * @phpstan-type Event array{id: string, type: string, created: string, data: array<string, mixed>}
- * @phpstan-type EventList array{data: list<Event>}
+ * @phpstan-type EventList array{data: list<Event>, hasMore: bool}
  * @phpstan-type MessageReceivedData array{messageId: string, conversationId: string, from: string, type: string, content: array<string, mixed>, at: string}
  * @phpstan-type MessageReceivedEvent array{id: string, type: 'message.received', created: string, data: MessageReceivedData}
  * @phpstan-type MessageSentData array{messageId: string, conversationId: string|null, to: string|null, campaignId: string|null, at: string}
@@ -48,7 +48,7 @@ namespace Toutye;
  * @phpstan-type MessageReadEvent array{id: string, type: 'message.read', created: string, data: MessageReadData}
  * @phpstan-type MessageFailedData array{messageId: string, conversationId: string|null, to: string|null, campaignId: string|null, at: string, error: array{code: string|null, message: string|null}}
  * @phpstan-type MessageFailedEvent array{id: string, type: 'message.failed', created: string, data: MessageFailedData}
- * @phpstan-type ConversationOpenedData array{conversationId: string, contactId: string, by?: string}
+ * @phpstan-type ConversationOpenedData array{conversationId: string, contactId: string, by: string|null}
  * @phpstan-type ConversationOpenedEvent array{id: string, type: 'conversation.opened', created: string, data: ConversationOpenedData}
  * @phpstan-type ConversationClosedData array{conversationId: string, contactId: string, by: string|null}
  * @phpstan-type ConversationClosedEvent array{id: string, type: 'conversation.closed', created: string, data: ConversationClosedData}

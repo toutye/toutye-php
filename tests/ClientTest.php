@@ -334,50 +334,58 @@ final class ClientTest extends TestCase
         }
     }
 
-    public function testPagingByCreatedAt(): void
+    /** @return list<string> */
+    private static function queries(Fake $f): array
     {
-        $f = new Fake(
-            Fake::json(200, ['data' => [Fake::message(['id' => 'a', 'createdAt' => '2026-12-09T10:00:03.000Z']), Fake::message(['id' => 'b', 'createdAt' => '2026-12-09T10:00:02.000Z'])]]),
-            Fake::json(200, ['data' => [Fake::message(['id' => 'c', 'createdAt' => '2026-12-09T10:00:01.000Z'])]]),
-            Fake::json(200, ['data' => []]),
-        );
-        $ids = [];
-        foreach ($f->client()->messages->listAutoPaging(['direction' => 'out']) as $m) {
-            $ids[] = $m['id'];
-        }
-        self::assertSame(['a', 'b', 'c'], $ids);
-        self::assertSame([
-            'direction=out',
-            'direction=out&before=2026-12-09T10%3A00%3A02.000Z&beforeId=b',
-            'direction=out&before=2026-12-09T10%3A00%3A01.000Z&beforeId=c',
-        ], array_map(static fn (array $h): string => $h['request']->getUri()->getQuery(), $f->history));
+        return array_map(static fn (array $h): string => $h['request']->getUri()->getQuery(), $f->history);
     }
 
-    public function testPagingStopsAtAShortPage(): void
+    /** @return list<string> */
+    private static function ids(\Generator $items): array
     {
-        $f = new Fake(
-            Fake::json(200, ['data' => [Fake::message(['id' => 'a']), Fake::message(['id' => 'b', 'createdAt' => '2026-12-09T09:00:00.000Z'])]]),
-            Fake::json(200, ['data' => [Fake::message(['id' => 'c', 'createdAt' => '2026-12-09T08:00:00.000Z'])]]),
-        );
         $ids = [];
-        foreach ($f->client()->messages->listAutoPaging(['limit' => 2]) as $m) {
-            $ids[] = $m['id'];
+        foreach ($items as $item) {
+            /** @var array{id: string} $item */
+            $ids[] = $item['id'];
         }
-        self::assertSame(['a', 'b', 'c'], $ids);
-        self::assertCount(2, $f->history);
+
+        return $ids;
     }
 
-    public function testPagingEventsByCreated(): void
+    public function testPagingFollowsHasMore(): void
     {
         $f = new Fake(
-            Fake::json(200, ['data' => [['id' => 'e1', 'type' => 'message.sent', 'created' => '2026-12-09T10:00:00.000Z', 'data' => []]]]),
-            Fake::json(200, ['data' => []]),
+            Fake::json(200, ['data' => [Fake::message(['id' => 'a', 'createdAt' => '2026-12-09T10:00:03.000Z']), Fake::message(['id' => 'b', 'createdAt' => '2026-12-09T10:00:02.000Z'])], 'hasMore' => true]),
+            Fake::json(200, ['data' => [Fake::message(['id' => 'c', 'createdAt' => '2026-12-09T10:00:01.000Z'])], 'hasMore' => false]),
         );
-        $ids = [];
-        foreach ($f->client()->events->listAutoPaging() as $e) {
-            $ids[] = $e['id'];
-        }
-        self::assertSame(['e1'], $ids);
+        self::assertSame(['a', 'b', 'c'], self::ids($f->client()->messages->listAutoPaging(['direction' => 'out'])));
+        self::assertSame(['direction=out', 'direction=out&before=2026-12-09T10%3A00%3A02.000Z&beforeId=b'], self::queries($f));
+    }
+
+    public function testPagingContinuesAfterAShortPageWhileHasMore(): void
+    {
+        $f = new Fake(
+            Fake::json(200, ['data' => [Fake::message(['id' => 'a'])], 'hasMore' => true]),
+            Fake::json(200, ['data' => [Fake::message(['id' => 'b', 'createdAt' => '2026-12-09T09:00:00.000Z'])], 'hasMore' => false]),
+        );
+        self::assertSame(['a', 'b'], self::ids($f->client()->messages->listAutoPaging(['limit' => 5])));
+        self::assertSame(['limit=5', 'limit=5&before=2026-12-09T10%3A00%3A00.000Z&beforeId=a'], self::queries($f));
+    }
+
+    public function testPagingStopsOnHasMoreFalseWithALimitAboveTheServerMax(): void
+    {
+        $f = new Fake(Fake::json(200, ['data' => [Fake::message(['id' => 'a']), Fake::message(['id' => 'b'])], 'hasMore' => false]));
+        self::assertSame(['a', 'b'], self::ids($f->client()->messages->listAutoPaging(['limit' => 1000])));
+        self::assertCount(1, $f->history);
+    }
+
+    public function testPagingEventsByCreatedAndId(): void
+    {
+        $f = new Fake(
+            Fake::json(200, ['data' => [['id' => 'e1', 'type' => 'message.sent', 'created' => '2026-12-09T10:00:00.000Z', 'data' => []]], 'hasMore' => true]),
+            Fake::json(200, ['data' => [], 'hasMore' => false]),
+        );
+        self::assertSame(['e1'], self::ids($f->client()->events->listAutoPaging()));
         self::assertSame('before=2026-12-09T10%3A00%3A00.000Z&beforeId=e1', $f->request(1)->getUri()->getQuery());
     }
 
@@ -385,20 +393,11 @@ final class ClientTest extends TestCase
     {
         $at = '2026-12-09T10:00:00.000Z';
         $f = new Fake(
-            Fake::json(200, ['data' => [Fake::message(['id' => 'm3', 'createdAt' => $at]), Fake::message(['id' => 'm2', 'createdAt' => $at])]]),
-            Fake::json(200, ['data' => [Fake::message(['id' => 'm1', 'createdAt' => $at])]]),
-            Fake::json(200, ['data' => []]),
+            Fake::json(200, ['data' => [Fake::message(['id' => 'm3', 'createdAt' => $at]), Fake::message(['id' => 'm2', 'createdAt' => $at])], 'hasMore' => true]),
+            Fake::json(200, ['data' => [Fake::message(['id' => 'm1', 'createdAt' => $at])], 'hasMore' => false]),
         );
-        $ids = [];
-        foreach ($f->client()->messages->listAutoPaging() as $m) {
-            $ids[] = $m['id'];
-        }
-        self::assertSame(['m3', 'm2', 'm1'], $ids);
-        self::assertSame([
-            '',
-            'before=2026-12-09T10%3A00%3A00.000Z&beforeId=m2',
-            'before=2026-12-09T10%3A00%3A00.000Z&beforeId=m1',
-        ], array_map(static fn (array $h): string => $h['request']->getUri()->getQuery(), $f->history));
+        self::assertSame(['m3', 'm2', 'm1'], self::ids($f->client()->messages->listAutoPaging()));
+        self::assertSame(['', 'before=2026-12-09T10%3A00%3A00.000Z&beforeId=m2'], self::queries($f));
     }
 
     public function testUnpagedListIsOneCall(): void
