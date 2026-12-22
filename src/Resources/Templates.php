@@ -12,7 +12,7 @@ use Toutye\Types;
  * @phpstan-import-type Template from Types
  * @phpstan-import-type TemplateList from Types
  * @phpstan-type TemplateCreateParams array{numberId: string, name: string, language: string, category: 'marketing'|'utility'|'authentication', components: list<array<string, mixed>>}
- * @phpstan-type TemplateListParams array{status?: string, language?: string, name?: string}
+ * @phpstan-type TemplateListParams array{limit?: int, before?: string|\DateTimeInterface, beforeId?: string, status?: string, language?: string, name?: string}
  */
 final class Templates extends Resource
 {
@@ -31,7 +31,7 @@ final class Templates extends Resource
     }
 
     /**
-     * Your templates.
+     * One page of templates, newest first.
      *
      * @param TemplateListParams $params
      * @return TemplateList
@@ -45,7 +45,7 @@ final class Templates extends Resource
     }
 
     /**
-     * All templates (this list is not paged: one call).
+     * Every template, page after page.
      *
      * @param TemplateListParams $params
      * @return \Generator<int, Template, mixed, void>
@@ -53,7 +53,7 @@ final class Templates extends Resource
     public function listAutoPaging(array $params = []): \Generator
     {
         /** @var \Generator<int, Template, mixed, void> */
-        return $this->autoPage('/v1/templates', $params, null);
+        return $this->autoPage('/v1/templates', $params, 'createdAt');
     }
 
     /**

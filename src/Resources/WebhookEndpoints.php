@@ -8,9 +8,9 @@ use Toutye\Internal\Http;
 use Toutye\Types;
 
 /**
- * @phpstan-import-type Deleted from Types
  * @phpstan-import-type WebhookEndpoint from Types
  * @phpstan-import-type WebhookEndpointCreated from Types
+ * @phpstan-import-type WebhookEndpointDeleted from Types
  * @phpstan-import-type WebhookEndpointList from Types
  * @phpstan-type WebhookEndpointCreateParams array{url: string, events: list<string>}
  */
@@ -68,13 +68,13 @@ final class WebhookEndpoints extends Resource
     }
 
     /**
-     * Delete a webhook address.
+     * Remove an address. The answer says how many waiting events it will not get.
      *
-     * @return Deleted
+     * @return WebhookEndpointDeleted
      */
     public function delete(string $endpointId): array
     {
-        /** @var Deleted $answer */
+        /** @var WebhookEndpointDeleted $answer */
         $answer = $this->http->request('DELETE', '/v1/webhook-endpoints/' . self::id($endpointId));
 
         return $answer;

@@ -44,7 +44,7 @@ final class Conversations extends Resource
     }
 
     /**
-     * A conversation with its latest messages.
+     * A conversation with its latest messages. `hasMore` says that there are older ones.
      *
      * @param ConversationGetParams $params
      * @return ConversationWithMessages

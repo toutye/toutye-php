@@ -19,9 +19,24 @@ abstract class Resource
     }
 
     /**
+     * The JSON body: times in ISO 8601, and an empty map as {} (PHP would write []).
+     *
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
+    protected static function body(array $params, string $map): array
+    {
+        if (($params[$map] ?? null) === []) {
+            $params[$map] = new \stdClass();
+        }
+
+        return array_map([Http::class, 'iso'], $params);
+    }
+
+    /**
      * Every item of a list, page after page. Paged lists answer `hasMore`; while it is true the
      * next page is asked with `before` = the `$cursor` field of the last item (createdAt; created
-     * for events) and `beforeId` = its id. Unpaged lists ($cursor null) make one call.
+     * for events) and `beforeId` = its id. Numbers and webhook endpoints are not paged ($cursor null): one call.
      *
      * @param array<string, mixed> $query
      * @return \Generator<int, mixed, mixed, void>

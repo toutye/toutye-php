@@ -55,7 +55,7 @@ final class ClientTest extends TestCase
         self::assertSame('POST', $r->getMethod());
         self::assertSame('https://api.example.test/v1/messages', (string) $r->getUri());
         self::assertSame('Bearer tt_test_123', $r->getHeaderLine('Authorization'));
-        self::assertSame('toutye-php/1.0.0', $r->getHeaderLine('User-Agent'));
+        self::assertSame('toutye-php/' . Toutye::VERSION, $r->getHeaderLine('User-Agent'));
         self::assertSame('application/json', $r->getHeaderLine('Content-Type'));
         $key = $r->getHeaderLine('Idempotency-Key');
         self::assertMatchesRegularExpression(self::UUID, $key);
@@ -72,18 +72,42 @@ final class ClientTest extends TestCase
         self::assertSame('order-43', $f->request(1)->getHeaderLine('Idempotency-Key'));
     }
 
-    public function testBatchGivesEachMessageAKey(): void
+    public function testOneKeyCoversABatch(): void
     {
-        $f = new Fake(Fake::json(200, ['accepted' => 2, 'refused' => 0, 'results' => []]));
-        $f->client()->messages->sendBatch([
+        $answer = ['accepted' => 2, 'refused' => 0, 'results' => []];
+        $f = new Fake(Fake::json(200, $answer), Fake::json(200, $answer));
+        $c = $f->client();
+        $c->messages->sendBatch([
             ['to' => '+1', 'type' => 'text', 'text' => ['body' => 'a']],
             ['to' => '+2', 'type' => 'text', 'text' => ['body' => 'b'], 'idempotencyKey' => 'mine'],
         ]);
-        /** @var array{messages: list<array{idempotencyKey: string}>} $b */
-        $b = $f->body(0);
-        self::assertMatchesRegularExpression(self::UUID, $b['messages'][0]['idempotencyKey']);
-        self::assertSame('mine', $b['messages'][1]['idempotencyKey']);
-        self::assertNotSame('', $f->request(0)->getHeaderLine('Idempotency-Key'));
+        $c->messages->sendBatch([['to' => '+1', 'type' => 'text', 'text' => ['body' => 'a']]], ['idempotencyKey' => 'monday']);
+        self::assertMatchesRegularExpression(self::UUID, $f->request(0)->getHeaderLine('Idempotency-Key'));
+        self::assertSame(['messages' => [
+            ['to' => '+1', 'type' => 'text', 'text' => ['body' => 'a']],
+            ['to' => '+2', 'type' => 'text', 'text' => ['body' => 'b'], 'idempotencyKey' => 'mine'],
+        ]], $f->body(0));
+        self::assertSame('monday', $f->request(1)->getHeaderLine('Idempotency-Key'));
+        self::assertSame(['messages' => [['to' => '+1', 'type' => 'text', 'text' => ['body' => 'a']]]], $f->body(1));
+    }
+
+    public function testTimesInsideAMessage(): void
+    {
+        $f = new Fake(Fake::json(200, []));
+        $at = new \DateTimeImmutable('2026-12-09T12:00:00+02:00');
+        $f->client()->messages->send(['type' => 'text', 'scheduledAt' => $at, 'consent' => ['note' => 'n', 'at' => $at], 'idempotencyKey' => 'k']);
+        $utc = '2026-12-09T10:00:00.000Z';
+        self::assertSame(['type' => 'text', 'scheduledAt' => $utc, 'consent' => ['note' => 'n', 'at' => $utc], 'idempotencyKey' => 'k'], $f->body(0));
+    }
+
+    public function testAnEmptyMapIsAnObject(): void
+    {
+        $f = new Fake(Fake::json(200, []), Fake::json(200, []));
+        $c = $f->client();
+        $c->contacts->create(['phone' => '+1', 'fields' => [], 'tags' => []]);
+        $c->campaigns->create(['name' => 'x', 'numberId' => 'n', 'templateId' => 't', 'variables' => [], 'audience' => ['contactIds' => ['c']]]);
+        self::assertSame('{"phone":"+1","fields":{},"tags":[]}', (string) $f->request(0)->getBody());
+        self::assertStringContainsString('"variables":{}', (string) $f->request(1)->getBody());
     }
 
     public function testQueriesPathsAndDates(): void
@@ -102,14 +126,14 @@ final class ClientTest extends TestCase
 
     public function testEveryOperationMethodAndPath(): void
     {
-        $f = new Fake(...array_fill(0, 33, Fake::json(200, [])));
+        $f = new Fake(...array_fill(0, 34, Fake::json(200, [])));
         $c = $f->client();
         $c->messages->cancel('m');
         $c->messages->erase('m');
         $c->contacts->create(['phone' => '+1', 'tags' => ['vip']]);
-        $c->contacts->list(['tag' => 'vip']);
+        $c->contacts->list(['tag' => 'vip', 'erased' => true]);
         $c->contacts->get('c');
-        $c->contacts->update('c', ['name' => 'Awa']);
+        $c->contacts->update('c', ['name' => 'Awa', 'fields' => ['shoe' => null]]);
         $c->contacts->delete('c');
         $c->contacts->setConsent('c', ['consent' => 'granted', 'optedOut' => false]);
         $c->conversations->list(['status' => 'open', 'numberId' => 'n']);
@@ -125,6 +149,7 @@ final class ClientTest extends TestCase
         $c->campaigns->get('k');
         $c->campaigns->launch('k');
         $c->campaigns->pause('k');
+        $c->campaigns->cancel('k');
         $c->files->upload("\x01\x02", 'menu.pdf');
         $c->account->get();
         $c->account->balance();
@@ -146,7 +171,7 @@ final class ClientTest extends TestCase
             'POST /v1/messages/m/cancel',
             'DELETE /v1/messages/m',
             'POST /v1/contacts',
-            'GET /v1/contacts?tag=vip',
+            'GET /v1/contacts?tag=vip&erased=true',
             'GET /v1/contacts/c',
             'PATCH /v1/contacts/c',
             'DELETE /v1/contacts/c',
@@ -164,6 +189,7 @@ final class ClientTest extends TestCase
             'GET /v1/campaigns/k',
             'POST /v1/campaigns/k/launch',
             'POST /v1/campaigns/k/pause',
+            'POST /v1/campaigns/k/cancel',
             'POST /v1/files?name=menu.pdf',
             'GET /v1/account',
             'GET /v1/account/balance',
@@ -178,7 +204,7 @@ final class ClientTest extends TestCase
             'GET /v1/pricing/quote?to=%2B1&category=marketing',
         ], $got);
         self::assertSame(['phone' => '+1', 'tags' => ['vip']], $f->body(2));
-        self::assertSame(['name' => 'Awa'], $f->body(5));
+        self::assertSame(['name' => 'Awa', 'fields' => ['shoe' => null]], $f->body(5));
         self::assertSame(['consent' => 'granted', 'optedOut' => false], $f->body(7));
         self::assertSame(['reason' => 'asks for a person'], $f->body(11));
     }
@@ -402,12 +428,28 @@ final class ClientTest extends TestCase
 
     public function testUnpagedListIsOneCall(): void
     {
-        $f = new Fake(Fake::json(200, ['data' => [['id' => 't1'], ['id' => 't2']]]));
+        $f = new Fake(Fake::json(200, ['data' => [['id' => 'n1'], ['id' => 'n2']]]));
+        $ids = [];
+        foreach ($f->client()->numbers->listAutoPaging() as $n) {
+            $ids[] = $n['id'];
+        }
+        self::assertSame(['n1', 'n2'], $ids);
+        self::assertCount(1, $f->history);
+    }
+
+    public function testTemplatesAndCampaignsArePaged(): void
+    {
+        $at = '2026-12-09T10:00:00.000Z';
+        $page = static fn (string $id, bool $more): Response => Fake::json(200, ['data' => [['id' => $id, 'createdAt' => $at]], 'hasMore' => $more]);
+        $f = new Fake($page('a', true), $page('b', false), $page('a', true), $page('b', false));
         $ids = [];
         foreach ($f->client()->templates->listAutoPaging(['status' => 'approved']) as $t) {
             $ids[] = $t['id'];
         }
-        self::assertSame(['t1', 't2'], $ids);
-        self::assertCount(1, $f->history);
+        foreach ($f->client()->campaigns->listAutoPaging() as $c) {
+            $ids[] = $c['id'];
+        }
+        self::assertSame(['a', 'b', 'a', 'b'], $ids);
+        self::assertSame(['status=approved', 'status=approved&before=2026-12-09T10%3A00%3A00.000Z&beforeId=a', '', 'before=2026-12-09T10%3A00%3A00.000Z&beforeId=a'], self::queries($f));
     }
 }

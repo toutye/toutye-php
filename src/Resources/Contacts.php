@@ -12,8 +12,8 @@ use Toutye\Types;
  * @phpstan-import-type ContactErase from Types
  * @phpstan-import-type ContactList from Types
  * @phpstan-type ContactCreateParams array{phone: string, name?: string, email?: string, language?: string, fields?: array<string, string>, tags?: list<string>}
- * @phpstan-type ContactListParams array{limit?: int, before?: string|\DateTimeInterface, beforeId?: string, search?: string, tag?: string, phone?: string}
- * @phpstan-type ContactUpdateParams array{name?: string, email?: string, language?: string, fields?: array<string, string>, tags?: list<string>}
+ * @phpstan-type ContactListParams array{limit?: int, before?: string|\DateTimeInterface, beforeId?: string, search?: string, tag?: string, phone?: string, erased?: bool}
+ * @phpstan-type ContactUpdateParams array{name?: string, email?: string, language?: string, fields?: array<string, string|null>, tags?: list<string>}
  * @phpstan-type ConsentParams array{consent?: 'granted'|'withdrawn', optedOut?: bool, proof?: array<string, mixed>}
  */
 final class Contacts extends Resource
@@ -27,13 +27,13 @@ final class Contacts extends Resource
     public function create(array $params): array
     {
         /** @var Contact $answer */
-        $answer = $this->http->request('POST', '/v1/contacts', [], array_map([Http::class, 'iso'], $params));
+        $answer = $this->http->request('POST', '/v1/contacts', [], self::body($params, 'fields'));
 
         return $answer;
     }
 
     /**
-     * One page of contacts, newest first.
+     * One page of contacts, newest first. With `erased` true: only the people whose data was erased.
      *
      * @param ContactListParams $params
      * @return ContactList
@@ -72,7 +72,7 @@ final class Contacts extends Resource
     }
 
     /**
-     * Update a contact.
+     * Change what you give. In `fields`, null removes a field and the others stay as they are.
      *
      * @param ContactUpdateParams $params
      * @return Contact
@@ -80,13 +80,13 @@ final class Contacts extends Resource
     public function update(string $contactId, array $params): array
     {
         /** @var Contact $answer */
-        $answer = $this->http->request('PATCH', '/v1/contacts/' . self::id($contactId), [], array_map([Http::class, 'iso'], $params));
+        $answer = $this->http->request('PATCH', '/v1/contacts/' . self::id($contactId), [], self::body($params, 'fields'));
 
         return $answer;
     }
 
     /**
-     * Erase a contact (a privacy request).
+     * Ask to erase a person's data. It is done within minutes: the event contact.erased says when.
      *
      * @return ContactErase
      */
@@ -107,7 +107,7 @@ final class Contacts extends Resource
     public function setConsent(string $contactId, array $params): array
     {
         /** @var Contact $answer */
-        $answer = $this->http->request('POST', '/v1/contacts/' . self::id($contactId) . '/consent', [], array_map([Http::class, 'iso'], $params));
+        $answer = $this->http->request('POST', '/v1/contacts/' . self::id($contactId) . '/consent', [], self::body($params, 'proof'));
 
         return $answer;
     }

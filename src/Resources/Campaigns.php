@@ -11,7 +11,7 @@ use Toutye\Types;
  * @phpstan-import-type Campaign from Types
  * @phpstan-import-type CampaignList from Types
  * @phpstan-type CampaignCreateParams array{name: string, numberId: string, templateId: string, variables?: array<string, string>, audience: array{groupIds?: list<string>, contactIds?: list<string>}, scheduledAt?: string|\DateTimeInterface, ratePerMinute?: int}
- * @phpstan-type CampaignListParams array{status?: string}
+ * @phpstan-type CampaignListParams array{limit?: int, before?: string|\DateTimeInterface, beforeId?: string, status?: string}
  */
 final class Campaigns extends Resource
 {
@@ -24,13 +24,13 @@ final class Campaigns extends Resource
     public function create(array $params): array
     {
         /** @var Campaign $answer */
-        $answer = $this->http->request('POST', '/v1/campaigns', [], array_map([Http::class, 'iso'], $params));
+        $answer = $this->http->request('POST', '/v1/campaigns', [], self::body($params, 'variables'));
 
         return $answer;
     }
 
     /**
-     * Your campaigns.
+     * One page of campaigns, newest first.
      *
      * @param CampaignListParams $params
      * @return CampaignList
@@ -44,7 +44,7 @@ final class Campaigns extends Resource
     }
 
     /**
-     * All campaigns (this list is not paged: one call).
+     * Every campaign, page after page.
      *
      * @param CampaignListParams $params
      * @return \Generator<int, Campaign, mixed, void>
@@ -52,7 +52,7 @@ final class Campaigns extends Resource
     public function listAutoPaging(array $params = []): \Generator
     {
         /** @var \Generator<int, Campaign, mixed, void> */
-        return $this->autoPage('/v1/campaigns', $params, null);
+        return $this->autoPage('/v1/campaigns', $params, 'createdAt');
     }
 
     /**
@@ -90,6 +90,19 @@ final class Campaigns extends Resource
     {
         /** @var Campaign $answer */
         $answer = $this->http->request('POST', '/v1/campaigns/' . self::id($campaignId) . '/pause');
+
+        return $answer;
+    }
+
+    /**
+     * Stop a scheduled, running or paused campaign for good.
+     *
+     * @return Campaign
+     */
+    public function cancel(string $campaignId): array
+    {
+        /** @var Campaign $answer */
+        $answer = $this->http->request('POST', '/v1/campaigns/' . self::id($campaignId) . '/cancel');
 
         return $answer;
     }

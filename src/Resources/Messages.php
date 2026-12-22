@@ -12,7 +12,7 @@ use Toutye\Types;
  * @phpstan-import-type Message from Types
  * @phpstan-import-type MessageList from Types
  * @phpstan-type Media array{fileId?: string, link?: string, caption?: string, filename?: string}
- * @phpstan-type SendMessageParams array{from?: string, to?: string, conversationId?: string, type: 'text'|'image'|'video'|'audio'|'document'|'sticker'|'location'|'contacts'|'interactive'|'reaction'|'template', text?: array{body: string, previewUrl?: bool}, image?: Media, video?: Media, audio?: Media, document?: Media, sticker?: Media, location?: array{latitude: float|int, longitude: float|int, name?: string, address?: string}, contacts?: list<array<string, mixed>>, interactive?: array<string, mixed>, reaction?: array{messageId: string, emoji: string}, template?: array{id?: string, name?: string, language?: string, parameters?: list<string>, components?: list<array<string, mixed>>}, scheduledAt?: string|\DateTimeInterface, clientRef?: string, idempotencyKey?: string}
+ * @phpstan-type SendMessageParams array{from?: string, to?: string, conversationId?: string, type: 'text'|'image'|'video'|'audio'|'document'|'sticker'|'location'|'contacts'|'interactive'|'reaction'|'template', text?: array{body: string, previewUrl?: bool}, image?: Media, video?: Media, audio?: Media, document?: Media, sticker?: Media, location?: array{latitude: float|int, longitude: float|int, name?: string, address?: string}, contacts?: list<array<string, mixed>>, interactive?: array<string, mixed>, reaction?: array{messageId: string, emoji: string}, template?: array{id?: string, name?: string, language?: string, parameters?: list<string>, components?: list<array<string, mixed>>}, scheduledAt?: string|\DateTimeInterface, consent?: array{note: string, at?: string|\DateTimeInterface}, clientRef?: string, idempotencyKey?: string}
  * @phpstan-type MessageListParams array{limit?: int, before?: string|\DateTimeInterface, beforeId?: string, status?: string, direction?: 'in'|'out', from?: string, conversationId?: string, contactId?: string, clientRef?: string, since?: string|\DateTimeInterface}
  */
 final class Messages extends Resource
@@ -36,7 +36,8 @@ final class Messages extends Resource
     }
 
     /**
-     * Send many messages; each gets its own idempotency key when it has none.
+     * Send many messages. The call's Idempotency-Key covers each of them by its place in the list, so
+     * the same list with the same key sends once. A message with its own idempotencyKey keeps it.
      *
      * @param list<SendMessageParams> $messages
      * @param array{idempotencyKey?: string} $options
@@ -46,9 +47,7 @@ final class Messages extends Resource
     {
         $items = [];
         foreach ($messages as $m) {
-            $m = array_map([Http::class, 'iso'], $m);
-            $m['idempotencyKey'] ??= self::newKey();
-            $items[] = $m;
+            $items[] = array_map([Http::class, 'iso'], $m);
         }
         $key = $options['idempotencyKey'] ?? self::newKey();
         /** @var BatchAnswer $answer */

@@ -130,13 +130,13 @@ final class Http
         return $at === false ? null : max(0.0, (float) ($at - time()));
     }
 
-    /** A time as the API takes it: ISO 8601 in UTC with a Z. */
+    /** A time as the API takes it: ISO 8601 in UTC with a Z. In an array, every time inside it. */
     public static function iso(mixed $value): mixed
     {
         if ($value instanceof \DateTimeInterface) {
             return \DateTimeImmutable::createFromInterface($value)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s.v\Z');
         }
-        return $value;
+        return is_array($value) ? array_map(self::iso(...), $value) : $value;
     }
 
     /** @param array<string, mixed> $query */
