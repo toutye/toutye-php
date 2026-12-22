@@ -35,7 +35,7 @@ final class Fake
         $history = &$this->history;
         $stack->push(Middleware::history($history));
 
-        return new Toutye('tk_test_123', [
+        return new Toutye('tt_test_123', [
             'baseUrl' => 'https://api.example.test/',
             'httpClient' => new Client(['handler' => $stack]),
             'sleep' => function (float $s): void {

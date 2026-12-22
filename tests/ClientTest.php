@@ -33,7 +33,7 @@ final class ClientTest extends TestCase
     {
         $saved = getenv('TOUTYE_API_KEY');
         try {
-            putenv('TOUTYE_API_KEY=tk_env');
+            putenv('TOUTYE_API_KEY=tt_env');
             $c = new Toutye();
             self::assertSame('https://api.toutye.com', $c->baseUrl());
             self::assertSame(30.0, $c->timeout());
@@ -54,7 +54,7 @@ final class ClientTest extends TestCase
         $r = $f->request(0);
         self::assertSame('POST', $r->getMethod());
         self::assertSame('https://api.example.test/v1/messages', (string) $r->getUri());
-        self::assertSame('Bearer tk_test_123', $r->getHeaderLine('Authorization'));
+        self::assertSame('Bearer tt_test_123', $r->getHeaderLine('Authorization'));
         self::assertSame('toutye-php/1.0.0', $r->getHeaderLine('User-Agent'));
         self::assertSame('application/json', $r->getHeaderLine('Content-Type'));
         $key = $r->getHeaderLine('Idempotency-Key');

@@ -78,6 +78,10 @@ try {
     http_response_code(400);
     exit;
 }
+if ($event['type'] === 'endpoint.verification') {
+    echo $event['data']['challenge'];
+    exit;
+}
 if ($event['type'] === 'message.delivered') {
     error_log($event['data']['messageId']);
 }
@@ -85,6 +89,9 @@ http_response_code(200);
 ```
 
 With PSR-7, pass `(string) $request->getBody()` and `$request->getHeaders()`.
+
+When you add the address or press Verify, Toutye posts `endpoint.verification`: answer 200 with its
+`challenge`, as above, or the address stays unverified and gets no events.
 
 The check: `Toutye-Timestamp` is Unix seconds; `Toutye-Signature` is `v1=<hex>`, or several
 separated by commas while a secret change overlaps; hex is HMAC-SHA256 of
@@ -146,7 +153,7 @@ $toutye = new Toutye('your key', [
 ]);
 ```
 
-For staging, use `'baseUrl' => 'https://api.staging.toutye.com'` with a staging key.
+A `tt_live_` key sends real messages; a `tt_test_` key only reaches your test phones.
 
 Money is an integer count of micros (1,000,000 micros = 1 unit of your wallet currency). Times
 are ISO 8601 strings; where you pass a time you may also pass a `DateTimeInterface`.
@@ -166,7 +173,7 @@ The bytes (a string or a PSR-7 stream) are the request body, with the file's typ
 `examples/send.php` sends a real text and waits for it to be delivered:
 
 ```sh
-TOUTYE_API_KEY=... TOUTYE_BASE_URL=https://api.staging.toutye.com TOUTYE_TO=+15550001111 php examples/send.php
+TOUTYE_API_KEY=... TOUTYE_TO=+15550001111 php examples/send.php
 ```
 
 ## Licence

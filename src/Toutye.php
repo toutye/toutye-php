@@ -54,7 +54,7 @@ final class Toutye
      *     maxRetries?: int,
      *     httpClient?: ClientInterface,
      *     sleep?: callable(float): void,
-     * } $options baseUrl defaults to https://api.toutye.com (staging: https://api.staging.toutye.com);
+     * } $options baseUrl defaults to https://api.toutye.com;
      *     timeout is seconds per attempt (default 30; applies to the built-in Guzzle client);
      *     maxRetries (default 2) counts retries after a 429, a 5xx or a connection error;
      *     httpClient is any PSR-18 client.
